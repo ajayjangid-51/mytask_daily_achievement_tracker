@@ -1,0 +1,1386 @@
+﻿<!doctype html>
+<html lang="en">
+	<head>
+		<meta charset="UTF-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+		<title>Daily Task Tracker</title>
+		<style>
+			:root {
+				--bg: #0b1120;
+				--surface: #12213e;
+				--surface-strong: #16284b;
+				--text: #edf2ff;
+				--muted: #a9b2d9;
+				--accent: #63cdfa;
+				--accent-strong: #38b6ff;
+				--success: #36d6a8;
+				--warn: #ffb24d;
+				--danger: #ff6b6b;
+				--shadow: 0 18px 60px rgba(8, 12, 28, 0.35);
+			}
+
+			* {
+				box-sizing: border-box;
+			}
+
+			body {
+				margin: 0;
+				min-height: 100vh;
+				font-family: Inter, Arial, sans-serif;
+				background:
+					radial-gradient(circle at top, rgba(99, 205, 250, 0.16), transparent 36%),
+					radial-gradient(circle at bottom right, rgba(59, 130, 246, 0.18), transparent 28%),
+					var(--bg);
+				color: var(--text);
+			}
+
+			.page {
+				max-width: 1200px;
+				margin: 0 auto;
+				padding: 24px;
+			}
+
+			header {
+				display: grid;
+				gap: 16px;
+				margin-bottom: 24px;
+			}
+
+			.brand {
+				display: flex;
+				justify-content: space-between;
+				align-items: center;
+				gap: 16px;
+				flex-wrap: wrap;
+			}
+
+			.brand h1 {
+				margin: 0;
+				font-size: clamp(2rem, 2.5vw, 2.8rem);
+				letter-spacing: -0.03em;
+			}
+
+			.brand .description {
+				color: var(--muted);
+				max-width: 560px;
+			}
+
+			.stats {
+				display: flex;
+				gap: 12px;
+				flex-wrap: wrap;
+			}
+
+			.chip {
+				background: rgba(255, 255, 255, 0.06);
+				border: 1px solid rgba(255, 255, 255, 0.08);
+				border-radius: 999px;
+				padding: 12px 16px;
+				min-width: 128px;
+				text-align: center;
+			}
+
+			.chip strong {
+				display: block;
+				font-size: 1.05rem;
+				margin-bottom: 4px;
+			}
+
+			.controls,
+			.filters {
+				display: grid;
+				grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+				gap: 12px;
+				align-items: end;
+				margin-bottom: 18px;
+			}
+
+			.controls input,
+			.controls button,
+			.controls select,
+			.filters input,
+			.filters select {
+				width: 100%;
+				border: none;
+				border-radius: 14px;
+				background: rgba(255, 255, 255, 0.08);
+				color: var(--text);
+				padding: 14px 16px;
+				outline: none;
+				font-size: 0.98rem;
+			}
+
+			.controls button,
+			.filters button {
+				cursor: pointer;
+				transition: transform 0.2s ease, box-shadow 0.2s ease;
+				background: linear-gradient(135deg, var(--accent), var(--accent-strong));
+				color: #08101d;
+				font-weight: 700;
+			}
+
+			.controls button:hover,
+			.filters button:hover {
+				transform: translateY(-1px);
+				box-shadow: 0 14px 35px rgba(56, 182, 255, 0.18);
+			}
+
+			.tabs {
+				display: flex;
+				gap: 10px;
+				flex-wrap: wrap;
+				margin-bottom: 24px;
+			}
+
+			.tab {
+				flex: 1 1 140px;
+				padding: 14px 18px;
+				border-radius: 14px;
+				background: rgba(255, 255, 255, 0.06);
+				border: 1px solid rgba(255, 255, 255, 0.08);
+				color: var(--text);
+				text-align: center;
+				cursor: pointer;
+				transition: transform 0.2s ease, background 0.2s ease;
+				user-select: none;
+			}
+
+			.tab.active,
+			.tab:hover {
+				background: rgba(99, 205, 250, 0.16);
+				transform: translateY(-1px);
+			}
+
+			.task-board {
+				display: grid;
+				gap: 20px;
+			}
+
+			.date-group {
+				display: grid;
+				gap: 16px;
+			}
+
+			.group-header {
+				display: flex;
+				justify-content: space-between;
+				align-items: center;
+				gap: 16px;
+				padding: 16px 20px;
+				background: rgba(255, 255, 255, 0.04);
+				border-radius: 18px;
+				border: 1px solid rgba(255, 255, 255, 0.08);
+			}
+
+			.group-header span {
+				color: var(--muted);
+			}
+
+			.group-header .date-label {
+				font-weight: 600;
+				font-size: 1.05rem;
+			}
+
+			.task-card {
+				background: rgba(255, 255, 255, 0.05);
+				border: 1px solid rgba(255, 255, 255, 0.08);
+				border-radius: 20px;
+				padding: 20px;
+				display: grid;
+				gap: 14px;
+				box-shadow: var(--shadow);
+				cursor: grab;
+			}
+
+			.task-card.dragging {
+				opacity: 0.5;
+			}
+
+			.task-card header {
+				display: flex;
+				justify-content: space-between;
+				gap: 12px;
+				align-items: baseline;
+				flex-wrap: wrap;
+			}
+
+			.task-card h3 {
+				margin: 0;
+				font-size: 1.15rem;
+			}
+
+			.badge {
+				border-radius: 999px;
+				padding: 8px 12px;
+				font-size: 0.86rem;
+				font-weight: 700;
+				letter-spacing: 0.01em;
+			}
+
+			.badge.pending {
+				background: rgba(255, 180, 77, 0.18);
+				color: #ffd7a5;
+			}
+			.badge.inprocess {
+				background: rgba(99, 205, 250, 0.18);
+				color: #cbe7ff;
+			}
+			.badge.completed {
+				background: rgba(70, 186, 141, 0.16);
+				color: #d6f6e7;
+			}
+			.badge.overdue {
+				background: rgba(255, 107, 107, 0.16);
+				color: #ffb6b6;
+			}
+			.badge.urgent {
+				background: rgba(255, 86, 86, 0.16);
+				color: #ffb6b6;
+			}
+			.badge.high {
+				background: rgba(255, 130, 92, 0.16);
+				color: #ffd0b4;
+			}
+			.badge.medium {
+				background: rgba(99, 205, 250, 0.16);
+				color: #cbe7ff;
+			}
+			.badge.low {
+				background: rgba(153, 198, 255, 0.14);
+				color: #d5e9ff;
+			}
+
+			.task-body {
+				display: grid;
+				gap: 10px;
+			}
+
+			.task-body p {
+				margin: 0;
+				color: var(--muted);
+				line-height: 1.6;
+			}
+
+			.task-meta {
+				display: flex;
+				gap: 12px;
+				flex-wrap: wrap;
+				color: var(--muted);
+				font-size: 0.94rem;
+			}
+
+			.task-labels {
+				display: flex;
+				flex-wrap: wrap;
+				gap: 8px;
+			}
+
+			.tag-pill {
+				padding: 6px 10px;
+				border-radius: 999px;
+				background: rgba(255, 255, 255, 0.08);
+				color: var(--text);
+				font-size: 0.82rem;
+			}
+
+			.task-actions {
+				display: flex;
+				gap: 10px;
+				flex-wrap: wrap;
+			}
+
+			.task-actions button {
+				border: none;
+				cursor: pointer;
+				border-radius: 14px;
+				padding: 10px 14px;
+				color: var(--text);
+				background: rgba(255, 255, 255, 0.07);
+				transition: background 0.2s ease;
+				min-width: 110px;
+			}
+
+			.task-actions button:hover {
+				background: rgba(255, 255, 255, 0.12);
+			}
+
+			.task-actions button.primary {
+				background: var(--accent);
+				color: #08101d;
+			}
+
+			.task-actions button.secondary {
+				background: rgba(255, 255, 255, 0.1);
+			}
+
+			.calendar-panel {
+				display: none;
+				margin-bottom: 20px;
+			}
+
+			.calendar-header {
+				display: flex;
+				justify-content: space-between;
+				align-items: center;
+				gap: 12px;
+				margin-bottom: 12px;
+			}
+
+			.calendar-toolbar {
+				display: flex;
+				gap: 8px;
+			}
+
+			.calendar-grid {
+				display: grid;
+				grid-template-columns: repeat(7, minmax(0, 1fr));
+				gap: 10px;
+			}
+
+			.calendar-cell {
+				min-height: 120px;
+				border-radius: 18px;
+				border: 1px solid rgba(255, 255, 255, 0.08);
+				background: rgba(255, 255, 255, 0.04);
+				padding: 12px;
+				display: grid;
+				gap: 8px;
+				cursor: pointer;
+			}
+
+			.calendar-cell.empty {
+				opacity: 0.5;
+			}
+
+			.calendar-cell .day-number {
+				font-weight: 700;
+				font-size: 0.95rem;
+			}
+
+			.calendar-cell .task-count {
+				color: var(--muted);
+				font-size: 0.88rem;
+			}
+
+			.modal-backdrop {
+				position: fixed;
+				inset: 0;
+				background: rgba(0, 0, 0, 0.55);
+				display: none;
+				align-items: center;
+				justify-content: center;
+				padding: 20px;
+				z-index: 40;
+			}
+
+			.modal-backdrop.active {
+				display: flex;
+			}
+
+			.modal-card {
+				width: min(660px, 100%);
+				background: #0f1933;
+				border: 1px solid rgba(255, 255, 255, 0.1);
+				border-radius: 24px;
+				padding: 28px;
+				box-shadow: var(--shadow);
+			}
+
+			.modal-card h2 {
+				margin: 0 0 14px;
+			}
+
+			.modal-grid {
+				display: grid;
+				gap: 18px;
+			}
+
+			.modal-grid label {
+				display: block;
+				font-size: 0.95rem;
+				color: var(--muted);
+				margin-bottom: 8px;
+			}
+
+			.modal-grid input,
+			.modal-grid textarea,
+			.modal-grid select {
+				width: 100%;
+				border-radius: 14px;
+				border: 1px solid rgba(255, 255, 255, 0.1);
+				background: rgba(255, 255, 255, 0.05);
+				color: var(--text);
+				padding: 14px;
+				outline: none;
+				font-size: 0.98rem;
+			}
+
+			.modal-grid textarea {
+				min-height: 120px;
+				resize: vertical;
+			}
+
+			.modal-actions {
+				display: flex;
+				justify-content: flex-end;
+				gap: 12px;
+				flex-wrap: wrap;
+				margin-top: 10px;
+			}
+
+			.modal-actions button {
+				min-width: 110px;
+			}
+
+			.reminder-banner {
+				position: fixed;
+				left: 50%;
+				bottom: 28px;
+				transform: translateX(-50%);
+				width: min(560px, calc(100% - 30px));
+				background: rgba(10, 24, 48, 0.97);
+				border-radius: 18px;
+				border: 1px solid rgba(99, 205, 250, 0.18);
+				padding: 18px 20px;
+				box-shadow: var(--shadow);
+				display: none;
+				z-index: 99;
+			}
+
+			.reminder-banner.show {
+				display: grid;
+				gap: 10px;
+			}
+
+			.reminder-row {
+				display: flex;
+				justify-content: space-between;
+				align-items: center;
+				gap: 12px;
+			}
+
+			.reminder-row button {
+				border: none;
+				border-radius: 14px;
+				padding: 10px 14px;
+				background: rgba(255, 255, 255, 0.08);
+				color: var(--text);
+				cursor: pointer;
+			}
+
+			.reminder-row button.primary {
+				background: var(--accent);
+				color: #08101d;
+			}
+
+			.attachment-row {
+				display: grid;
+				gap: 6px;
+				font-size: 0.92rem;
+			}
+
+			.link-chip,
+			.file-chip {
+				color: var(--accent);
+				text-decoration: underline;
+				cursor: pointer;
+			}
+
+			.theme-light {
+				--bg: #f5f7fb;
+				--surface: #ffffff;
+				--surface-strong: #eef2f8;
+				--text: #0f172a;
+				--muted: #475569;
+				--accent: #38bdf8;
+				--accent-strong: #0ea5e9;
+				--success: #16a34a;
+				--warn: #f59e0b;
+				--danger: #ef4444;
+				--shadow: 0 18px 60px rgba(15, 23, 42, 0.12);
+			}
+
+			@media (max-width: 760px) {
+				.controls,
+				.filters {
+					grid-template-columns: 1fr;
+				}
+
+				.task-card {
+					cursor: default;
+				}
+			}
+		</style>
+	</head>
+	<body>
+		<div class="page">
+			<header>
+				<div class="brand">
+					<div>
+						<h1>Daily Task Tracker</h1>
+						<p class="description">
+							Manage assigned tasks, set reminders, snooze alerts,
+							and view work by date, priority, team member, and calendar.
+						</p>
+					</div>
+				</div>
+
+				<div class="stats">
+					<div class="chip">
+						<strong id="countPending">0</strong>
+						Pending
+					</div>
+					<div class="chip">
+						<strong id="countInProcess">0</strong>
+						In Process
+					</div>
+					<div class="chip">
+						<strong id="countCompleted">0</strong>
+						Completed
+					</div>
+					<div class="chip">
+						<strong id="countDue">0</strong>
+						Due Today
+					</div>
+				</div>
+			</header>
+
+			<section class="controls">
+				<button type="button" onclick="prevDate()">Previous</button>
+				<div>
+					<label for="selectedDate">Selected date</label>
+					<input id="selectedDate" type="date" />
+				</div>
+				<button type="button" onclick="nextDate()">Next</button>
+				<button type="button" onclick="setDate('today')">Today</button>
+				<button type="button" onclick="setDate('all')">All Dates</button>
+				<button type="button" onclick="openModal()">+ Add Task</button>
+			</section>
+
+			<section class="filters">
+				<input id="searchInput" placeholder="Search tasks, tags, assignee..." />
+				<select id="assigneeFilter"><option value="all">All assignees</option></select>
+				<select id="categoryFilter"><option value="all">All categories</option></select>
+				<select id="viewToggle">
+					<option value="board">Board view</option>
+					<option value="calendar">Calendar view</option>
+				</select>
+				<button type="button" onclick="toggleTheme()" id="themeToggle">Toggle theme</button>
+				<button type="button" onclick="syncTasks()">Sync</button>
+				<button type="button" onclick="exportTasks()">Export</button>
+				<button type="button" onclick="document.getElementById('importFile').click()">Import</button>
+				<input id="importFile" type="file" accept="application/json" hidden />
+			</section>
+
+			<section class="tabs">
+				<div class="tab active" data-status="pending" onclick="setStatus('pending')">Pending</div>
+				<div class="tab" data-status="inprocess" onclick="setStatus('inprocess')">In Process</div>
+				<div class="tab" data-status="completed" onclick="setStatus('completed')">Completed</div>
+				<div class="tab" data-status="all" onclick="setStatus('all')">All</div>
+			</section>
+
+			<div class="calendar-panel" id="calendarPanel"></div>
+			<div class="task-board" id="taskBoard"></div>
+		</div>
+
+		<div class="reminder-banner" id="reminderBanner">
+			<div class="reminder-row">
+				<div>
+					<strong id="reminderTitle">Reminder</strong>
+					<p id="reminderText" style="margin: 6px 0 0; color: var(--muted);"></p>
+				</div>
+				<div>
+					<button type="button" class="secondary" onclick="snoozeReminder(currentReminderId, 5)">Snooze 5m</button>
+					<button type="button" class="secondary" onclick="snoozeReminder(currentReminderId, 10)">Snooze 10m</button>
+					<button type="button" class="primary" onclick="dismissReminder(currentReminderId)">Dismiss</button>
+				</div>
+			</div>
+		</div>
+
+		<div class="modal-backdrop" id="taskModal">
+			<div class="modal-card">
+				<h2>Add / Edit Task</h2>
+				<div class="modal-grid">
+					<div>
+						<label for="taskTitle">Title</label>
+						<input id="taskTitle" placeholder="Task title" />
+					</div>
+					<div>
+						<label for="taskAssignee">Assignee</label>
+						<input id="taskAssignee" placeholder="Person or team" />
+					</div>
+					<div>
+						<label for="taskCategory">Category</label>
+						<input id="taskCategory" placeholder="Project or theme" />
+					</div>
+					<div>
+						<label for="taskPriority">Priority</label>
+						<select id="taskPriority">
+							<option value="low">Low</option>
+							<option value="medium">Medium</option>
+							<option value="high">High</option>
+							<option value="urgent">Urgent</option>
+						</select>
+					</div>
+					<div>
+						<label for="taskDate">Date</label>
+						<input id="taskDate" type="date" />
+					</div>
+					<div>
+						<label for="taskDue">Due time</label>
+						<input id="taskDue" type="time" />
+					</div>
+					<div>
+						<label for="taskReminder">Reminder</label>
+						<input id="taskReminder" type="datetime-local" />
+					</div>
+					<div>
+						<label for="taskStatus">Status</label>
+						<select id="taskStatus">
+							<option value="pending">Pending</option>
+							<option value="inprocess">In Process</option>
+							<option value="completed">Completed</option>
+						</select>
+					</div>
+					<div>
+						<label for="taskRecurrence">Recurring</label>
+						<select id="taskRecurrence">
+							<option value="none">None</option>
+							<option value="hourly">Hourly</option>
+							<option value="daily">Daily</option>
+							<option value="weekly">Weekly</option>
+							<option value="monthly">Monthly</option>
+						</select>
+					</div>
+					<div>
+						<label for="taskLink">Link</label>
+						<input id="taskLink" placeholder="Optional link" />
+					</div>
+					<div>
+						<label for="taskTags">Tags</label>
+						<input id="taskTags" placeholder="Comma separated tags" />
+					</div>
+					<div>
+						<label for="taskFile">Attachment</label>
+						<input id="taskFile" type="file" />
+					</div>
+					<div>
+						<label for="taskNotes">Details</label>
+						<textarea id="taskNotes" placeholder="Notes, manager details, task context"></textarea>
+					</div>
+				</div>
+				<div class="modal-actions">
+					<button type="button" onclick="closeModal()">Cancel</button>
+					<button type="button" class="primary" onclick="saveTask()">Save Task</button>
+				</div>
+			</div>
+		</div>
+
+		<div class="snackbar" id="snackbar"></div>
+
+		<script>
+			const DB_NAME = 'dailyTaskTrackerDB';
+			const STORE_NAME = 'tasks';
+			const STATUS_LABELS = { pending: 'Pending', inprocess: 'In Process', completed: 'Completed' };
+			const PRIORITY_ORDER = { low: 1, medium: 2, high: 3, urgent: 4 };
+
+			let db;
+			let tasks = [];
+			let activeStatus = 'pending';
+			let selectedDate = getToday();
+			let activeView = 'board';
+			let searchQuery = '';
+			let filterAssignee = 'all';
+			let filterCategory = 'all';
+			let themeMode = localStorage.getItem('themeMode') || 'dark';
+			let draggedTaskId = null;
+			let currentReminderId = null;
+
+			const $taskBoard = document.getElementById('taskBoard');
+			const $calendarPanel = document.getElementById('calendarPanel');
+			const $selectedDate = document.getElementById('selectedDate');
+			const $searchInput = document.getElementById('searchInput');
+			const $assigneeFilter = document.getElementById('assigneeFilter');
+			const $categoryFilter = document.getElementById('categoryFilter');
+			const $viewToggle = document.getElementById('viewToggle');
+			const $themeToggle = document.getElementById('themeToggle');
+			const $reminderBanner = document.getElementById('reminderBanner');
+			const $reminderTitle = document.getElementById('reminderTitle');
+			const $reminderText = document.getElementById('reminderText');
+			const $snackbar = document.getElementById('snackbar');
+			const $importFile = document.getElementById('importFile');
+
+			$selectedDate.value = selectedDate;
+			$searchInput.addEventListener('input', (event) => {
+				searchQuery = event.target.value.trim().toLowerCase();
+				renderTasks();
+			});
+			$assigneeFilter.addEventListener('change', (event) => {
+				filterAssignee = event.target.value;
+				renderTasks();
+			});
+			$categoryFilter.addEventListener('change', (event) => {
+				filterCategory = event.target.value;
+				renderTasks();
+			});
+			$viewToggle.addEventListener('change', (event) => {
+				activeView = event.target.value;
+				renderTasks();
+			});
+			$importFile.addEventListener('change', importTasks);
+
+			document.addEventListener('keydown', (event) => {
+				if (event.key === 'Escape') closeModal();
+				if (event.ctrlKey && event.key === 'Enter') openModal();
+			});
+
+			applyTheme();
+			openDB();
+			requestNotificationPermission();
+
+			function openDB() {
+				const request = indexedDB.open(DB_NAME, 1);
+				request.onupgradeneeded = (event) => {
+					db = event.target.result;
+					if (!db.objectStoreNames.contains(STORE_NAME)) db.createObjectStore(STORE_NAME, { keyPath: 'id' });
+				};
+				request.onsuccess = (event) => { db = event.target.result; loadTasks(); };
+				request.onerror = () => showSnackbar('Unable to initialize database.');
+			}
+
+			function getToday() {
+				return new Date().toISOString().slice(0, 10);
+			}
+
+			function getISTFormatted(value, options) {
+				return new Intl.DateTimeFormat('en-IN', { ...options, timeZone: 'Asia/Kolkata' }).format(new Date(value));
+			}
+
+			function formatDateTime(value) {
+				if (!value) return '—';
+				return getISTFormatted(new Date(value).toISOString(), { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
+			}
+
+			function formatDayLabel(dateValue) {
+				if (!dateValue) return 'No date';
+				return getISTFormatted(new Date(`${dateValue}T00:00:00Z`).toISOString(), { weekday: 'long', month: 'short', day: 'numeric' });
+			}
+
+			function loadTasks() {
+				const tx = db.transaction(STORE_NAME, 'readonly');
+				const store = tx.objectStore(STORE_NAME);
+				const request = store.getAll();
+				request.onsuccess = () => { tasks = request.result || []; renderTasks(); };
+				request.onerror = () => showSnackbar('Failed to load tasks.');
+			}
+
+			function saveTaskToDB(task) {
+				return new Promise((resolve, reject) => {
+					const tx = db.transaction(STORE_NAME, 'readwrite');
+					const store = tx.objectStore(STORE_NAME);
+					const request = store.put(task);
+					request.onsuccess = resolve;
+					request.onerror = () => reject(request.error);
+				});
+			}
+
+			function deleteTaskFromDB(id) {
+				return new Promise((resolve, reject) => {
+					const tx = db.transaction(STORE_NAME, 'readwrite');
+					const store = tx.objectStore(STORE_NAME);
+					const request = store.delete(id);
+					request.onsuccess = resolve;
+					request.onerror = () => reject(request.error);
+				});
+			}
+
+			function prevDate() {
+				if (selectedDate === 'all') selectedDate = getToday();
+				const date = new Date(selectedDate);
+				date.setDate(date.getDate() - 1);
+				selectedDate = date.toISOString().slice(0, 10);
+				$selectedDate.value = selectedDate;
+				renderTasks();
+			}
+
+			function nextDate() {
+				if (selectedDate === 'all') selectedDate = getToday();
+				const date = new Date(selectedDate);
+				date.setDate(date.getDate() + 1);
+				selectedDate = date.toISOString().slice(0, 10);
+				$selectedDate.value = selectedDate;
+				renderTasks();
+			}
+
+			function setDate(value) {
+				if (value === 'today') {
+					selectedDate = getToday();
+					$selectedDate.value = selectedDate;
+				} else if (value === 'all') {
+					selectedDate = 'all';
+					$selectedDate.value = '';
+				}
+				renderTasks();
+			}
+
+			function setStatus(status) {
+				activeStatus = status;
+				document.querySelectorAll('.tab').forEach((tab) => tab.classList.toggle('active', tab.dataset.status === status));
+				renderTasks();
+			}
+
+			function renderTasks() {
+				const dateFilter = selectedDate === 'all' ? null : selectedDate;
+				let filtered = tasks.slice();
+				filtered = filtered.filter((task) => {
+					const matchStatus = activeStatus === 'all' || task.status === activeStatus;
+					const matchDate = !dateFilter || task.date === dateFilter;
+					const matchAssignee = filterAssignee === 'all' || task.assignee === filterAssignee;
+					const matchCategory = filterCategory === 'all' || task.category === filterCategory;
+					const lowerTitle = task.title.toLowerCase();
+					const lowerNotes = (task.notes || '').toLowerCase();
+					const lowerTags = (task.tags || []).join(' ').toLowerCase();
+					const lowerAssignee = (task.assignee || '').toLowerCase();
+					const searchMatch = !searchQuery || lowerTitle.includes(searchQuery) || lowerNotes.includes(searchQuery) || lowerTags.includes(searchQuery) || lowerAssignee.includes(searchQuery);
+					return matchStatus && matchDate && matchAssignee && matchCategory && searchMatch;
+				});
+				const grouped = {};
+				filtered.sort((a, b) => {
+					if (a.date !== b.date) return a.date.localeCompare(b.date);
+					if (a.status !== b.status) return a.status.localeCompare(b.status);
+					return PRIORITY_ORDER[b.priority] - PRIORITY_ORDER[a.priority] || a.order - b.order;
+				}).forEach((task) => {
+					grouped[task.date] = grouped[task.date] || [];
+					grouped[task.date].push(task);
+				});
+				if (activeView === 'calendar') {
+					$taskBoard.style.display = 'none';
+					$calendarPanel.style.display = 'block';
+					renderCalendar();
+				} else {
+					$calendarPanel.style.display = 'none';
+					$taskBoard.style.display = 'grid';
+					$taskBoard.innerHTML = '';
+					if (!filtered.length) {
+						$taskBoard.innerHTML = '<div class="group-header"><div><strong>No tasks found.</strong><p class="description">Use search, filters, or add a new task.</p></div></div>';
+						updateSummary();
+						renderFilters();
+						return;
+					}
+					for (const dateKey of Object.keys(grouped)) {
+						const groupEl = document.createElement('div');
+						groupEl.className = 'date-group';
+						groupEl.innerHTML = `<div class="group-header"><div><div class="date-label">${formatDayLabel(dateKey)}</div><span>${grouped[dateKey].length} task${grouped[dateKey].length === 1 ? '' : 's'}</span></div></div>`;
+						grouped[dateKey].forEach((task) => groupEl.appendChild(createTaskCard(task)));
+						$taskBoard.appendChild(groupEl);
+					}
+				}
+				updateSummary();
+				renderFilters();
+			}
+
+			function renderFilters() {
+				const assignees = Array.from(new Set(tasks.filter((task) => task.assignee).map((task) => task.assignee))).sort();
+				const categories = Array.from(new Set(tasks.filter((task) => task.category).map((task) => task.category))).sort();
+				$assigneeFilter.innerHTML = '<option value="all">All assignees</option>' + assignees.map((assignee) => `<option value="${assignee}">${assignee}</option>`).join('');
+				$categoryFilter.innerHTML = '<option value="all">All categories</option>' + categories.map((category) => `<option value="${category}">${category}</option>`).join('');
+				$assigneeFilter.value = filterAssignee;
+				$categoryFilter.value = filterCategory;
+			}
+
+			function renderCalendar() {
+				const viewDate = selectedDate === 'all' ? getToday() : selectedDate;
+				const date = new Date(viewDate);
+				const month = date.getMonth();
+				const year = date.getFullYear();
+				const firstDay = new Date(year, month, 1).getDay();
+				const daysInMonth = new Date(year, month + 1, 0).getDate();
+				const headings = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+				const dateTasks = tasks.reduce((acc, task) => { if (!acc[task.date]) acc[task.date] = []; acc[task.date].push(task); return acc; }, {});
+
+				$calendarPanel.innerHTML = `
+					<div class="calendar-header">
+						<div><strong>${getISTFormatted(new Date(year, month, 1).toISOString(), { month: 'long', year: 'numeric' })}</strong></div>
+						<div class="calendar-toolbar">
+							<button type="button" onclick="changeCalendarMonth(-1)">Previous</button>
+							<button type="button" onclick="changeCalendarMonth(1)">Next</button>
+							<button type="button" onclick="setDate('today')">Today</button>
+						</div>
+					</div>
+					<div class="calendar-grid">
+						${headings.map((day) => `<div class="calendar-cell empty"><strong>${day}</strong></div>`).join('')}
+						${Array.from({ length: firstDay }).map(() => '<div class="calendar-cell empty"></div>').join('')}
+						${Array.from({ length: daysInMonth }, (_, idx) => {
+							const day = idx + 1;
+							const dayKey = `${year}-${String(month + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+							const count = dateTasks[dayKey] ? dateTasks[dayKey].length : 0;
+							return `
+							<div class="calendar-cell" onclick="selectCalendarDate('${dayKey}')">
+								<div class="day-number">${day}</div>
+								<div class="task-count">${count} task${count === 1 ? '' : 's'}</div>
+							</div>`;
+						}).join('')}
+					</div>
+				`;
+			}
+
+			function changeCalendarMonth(offset) {
+				const date = new Date(selectedDate === 'all' ? getToday() : selectedDate);
+				date.setMonth(date.getMonth() + offset);
+				selectedDate = date.toISOString().slice(0, 10);
+				$selectedDate.value = selectedDate;
+				renderTasks();
+			}
+
+			function selectCalendarDate(dateValue) {
+				selectedDate = dateValue;
+				$selectedDate.value = dateValue;
+				activeView = 'board';
+				$viewToggle.value = 'board';
+				renderTasks();
+			}
+
+			function createTaskCard(task) {
+				const card = document.createElement('article');
+				card.className = 'task-card';
+				card.draggable = true;
+				card.dataset.id = task.id;
+				card.ondragstart = (event) => dragStart(event, task.id);
+				card.ondragover = (event) => allowDrop(event);
+				card.ondrop = (event) => dropTask(event, task.id);
+
+				const dueLabel = task.dueTime ? `Due ${task.dueTime}` : 'No due time';
+				const reminderLabel = task.reminderTime ? formatDateTime(task.reminderTime) : 'No reminder';
+				const isOverdue = task.status !== 'completed' && task.dueTime && new Date(`${task.date}T${task.dueTime}`) < new Date();
+				const tagHtml = (task.tags || []).map((tag) => `<span class="tag-pill">${escapeHtml(tag)}</span>`).join('');
+				const fileHtml = task.fileName ? `<div class="attachment-row"><span class="file-chip" onclick="downloadAttachment(${task.id})">${escapeHtml(task.fileName)}</span></div>` : '';
+				const linkHtml = task.link ? `<div class="attachment-row"><span class="link-chip" onclick="window.open('${encodeURI(task.link)}', '_blank')">${escapeHtml(task.link)}</span></div>` : '';
+
+				card.innerHTML = `
+					<header>
+						<div>
+							<h3>${escapeHtml(task.title)}</h3>
+							<div class="task-meta">${task.notes ? escapeHtml(task.notes) : '<em>No details provided</em>'}</div>
+							<div class="task-labels">${tagHtml}${task.category ? `<span class="tag-pill">${escapeHtml(task.category)}</span>` : ''}${task.assignee ? `<span class="tag-pill">${escapeHtml(task.assignee)}</span>` : ''}</div>
+						</div>
+						<div>
+							<span class="badge ${isOverdue ? 'overdue' : task.status}">${isOverdue ? 'Overdue' : STATUS_LABELS[task.status]}</span>
+							<span class="badge ${task.priority}">${task.priority}</span>
+						</div>
+					</header>
+					<div class="task-body">
+						<div class="task-meta">Date: ${task.date} • ${dueLabel} • Reminder: ${reminderLabel}</div>
+						<div class="task-meta">Recurring: ${task.recurrence}</div>
+						${linkHtml}${fileHtml}
+					</div>
+					<div class="task-actions">
+						${task.status !== 'completed' ? `<button class="primary" onclick="changeStatus(${task.id}, '${task.status === 'pending' ? 'inprocess' : 'completed'}')">${task.status === 'pending' ? 'Start work' : 'Complete'}</button>` : ''}
+						${task.status !== 'completed' ? `<button class="secondary" onclick="openActionMenu(${task.id})">Snooze</button>` : ''}
+						<button class="secondary" onclick="editTask(${task.id})">Edit</button>
+						<button class="secondary" onclick="removeTask(${task.id})">Delete</button>
+					</div>
+				`;
+
+				return card;
+			}
+
+			function downloadAttachment(taskId) {
+				const task = tasks.find((item) => item.id === taskId);
+				if (!task || !task.fileData) return;
+				const link = document.createElement('a');
+				link.href = task.fileData;
+				link.download = task.fileName;
+				link.click();
+			}
+
+			function escapeHtml(value) {
+				return String(value || '')
+					.replace(/&/g, '&amp;')
+					.replace(/</g, '&lt;')
+					.replace(/>/g, '&gt;')
+					.replace(/"/g, '&quot;')
+					.replace(/'/g, '&#039;');
+			}
+
+			function updateSummary() {
+				const today = getToday();
+				document.getElementById('countPending').textContent = tasks.filter((task) => task.status === 'pending').length;
+				document.getElementById('countInProcess').textContent = tasks.filter((task) => task.status === 'inprocess').length;
+				document.getElementById('countCompleted').textContent = tasks.filter((task) => task.status === 'completed').length;
+				document.getElementById('countDue').textContent = tasks.filter((task) => task.date === today && task.status !== 'completed').length;
+			}
+
+			function openModal(task = null) {
+				const modal = document.getElementById('taskModal');
+				modal.classList.add('active');
+				const titleInput = document.getElementById('taskTitle');
+				const notesInput = document.getElementById('taskNotes');
+				const dateInput = document.getElementById('taskDate');
+				const dueInput = document.getElementById('taskDue');
+				const reminderInput = document.getElementById('taskReminder');
+				const statusInput = document.getElementById('taskStatus');
+				const priorityInput = document.getElementById('taskPriority');
+				const recurrenceInput = document.getElementById('taskRecurrence');
+				const categoryInput = document.getElementById('taskCategory');
+				const tagsInput = document.getElementById('taskTags');
+				const assigneeInput = document.getElementById('taskAssignee');
+				const linkInput = document.getElementById('taskLink');
+				const fileInput = document.getElementById('taskFile');
+
+				if (task) {
+					titleInput.value = task.title;
+					notesInput.value = task.notes || '';
+					dateInput.value = task.date;
+					dueInput.value = task.dueTime || '';
+					reminderInput.value = task.reminderTime || '';
+					statusInput.value = task.status;
+					priorityInput.value = task.priority;
+					recurrenceInput.value = task.recurrence;
+					categoryInput.value = task.category || '';
+					tagsInput.value = (task.tags || []).join(', ');
+					assigneeInput.value = task.assignee || '';
+					linkInput.value = task.link || '';
+					fileInput.value = '';
+					modal.dataset.editId = task.id;
+				} else {
+					titleInput.value = '';
+					notesInput.value = '';
+					dateInput.value = selectedDate === 'all' ? getToday() : selectedDate;
+					dueInput.value = '';
+					reminderInput.value = '';
+					statusInput.value = 'pending';
+					priorityInput.value = 'medium';
+					recurrenceInput.value = 'none';
+					categoryInput.value = '';
+					tagsInput.value = '';
+					assigneeInput.value = '';
+					linkInput.value = '';
+					fileInput.value = '';
+					delete modal.dataset.editId;
+				}
+				titleInput.focus();
+			}
+
+			function closeModal() {
+				document.getElementById('taskModal').classList.remove('active');
+				delete document.getElementById('taskModal').dataset.editId;
+			}
+
+			async function saveTask() {
+				const title = document.getElementById('taskTitle').value.trim();
+				const notes = document.getElementById('taskNotes').value.trim();
+				const date = document.getElementById('taskDate').value || getToday();
+				const dueTime = document.getElementById('taskDue').value;
+				const reminderTime = document.getElementById('taskReminder').value;
+				const status = document.getElementById('taskStatus').value;
+				const priority = document.getElementById('taskPriority').value;
+				const recurrence = document.getElementById('taskRecurrence').value;
+				const category = document.getElementById('taskCategory').value.trim();
+				const tags = document.getElementById('taskTags').value.split(',').map((tag) => tag.trim()).filter(Boolean);
+				const assignee = document.getElementById('taskAssignee').value.trim();
+				const link = document.getElementById('taskLink').value.trim();
+				const fileInput = document.getElementById('taskFile');
+				const taskId = document.getElementById('taskModal').dataset.editId;
+
+				if (!title) {
+					showSnackbar('Task title is required.');
+					return;
+				}
+
+				const saveTaskData = async (fileData) => {
+					if (taskId) {
+						const existing = tasks.find((item) => item.id === Number(taskId));
+						if (!existing) return;
+						existing.title = title;
+						existing.notes = notes;
+						existing.date = date;
+						existing.dueTime = dueTime;
+						existing.reminderTime = reminderTime;
+						existing.status = status;
+						existing.priority = priority;
+						existing.recurrence = recurrence;
+						existing.category = category;
+						existing.tags = tags;
+						existing.assignee = assignee;
+						existing.link = link;
+						existing.fileName = fileData?.name || existing.fileName;
+						existing.fileData = fileData?.data || existing.fileData;
+						existing.updatedAt = Date.now();
+						await saveTaskToDB(existing);
+						showSnackbar('Task updated.');
+					} else {
+						const newTask = {
+							id: Date.now(),
+							title,
+							notes,
+							date,
+							dueTime,
+							reminderTime,
+							status,
+							priority,
+							recurrence,
+							category,
+							tags,
+							assignee,
+							link,
+							fileName: fileData?.name || '',
+							fileData: fileData?.data || '',
+							order: Date.now(),
+							createdAt: Date.now(),
+							updatedAt: Date.now(),
+							reminderSent: false,
+						};
+						await saveTaskToDB(newTask);
+						showSnackbar('Task added.');
+					}
+
+					loadTasks();
+					closeModal();
+				};
+
+				if (fileInput.files.length) {
+					const file = fileInput.files[0];
+					const reader = new FileReader();
+					reader.onload = async () => { await saveTaskData({ name: file.name, data: reader.result }); };
+					reader.readAsDataURL(file);
+				} else {
+					await saveTaskData();
+				}
+			}
+
+			async function changeStatus(id, status) {
+				const task = tasks.find((item) => item.id === id);
+				if (!task) return;
+				task.status = status;
+				task.updatedAt = Date.now();
+				await saveTaskToDB(task);
+				if (status === 'completed' && task.recurrence !== 'none') await scheduleRecurring(task);
+				showSnackbar(`Task moved to ${STATUS_LABELS[status]}.`);
+				loadTasks();
+			}
+
+			async function removeTask(id) {
+				await deleteTaskFromDB(id);
+				showSnackbar('Task deleted.');
+				loadTasks();
+			}
+
+			function editTask(id) {
+				const task = tasks.find((item) => item.id === id);
+				if (!task) return;
+				openModal(task);
+			}
+
+			function openActionMenu(id) {
+				const minutes = prompt('Snooze reminder for how many minutes? Enter 5 or 10.');
+				const amount = Number(minutes);
+				if (![5, 10].includes(amount)) {
+					showSnackbar('Please enter 5 or 10.');
+					return;
+				}
+				snoozeReminder(id, amount);
+			}
+
+			async function snoozeReminder(id, minutes) {
+				const task = tasks.find((item) => item.id === id);
+				if (!task) return;
+				const current = task.reminderTime ? new Date(task.reminderTime) : new Date();
+				const next = new Date(current.getTime() + minutes * 60000);
+				task.reminderTime = next.toISOString().slice(0, 16);
+				task.reminderSent = false;
+				task.updatedAt = Date.now();
+				await saveTaskToDB(task);
+				showSnackbar(`Reminder snoozed ${minutes} minutes.`);
+				loadTasks();
+			}
+
+			async function dismissReminder(id) {
+				const task = tasks.find((item) => item.id === id);
+				if (!task) return;
+				task.reminderSent = true;
+				task.reminderPending = false;
+				task.updatedAt = Date.now();
+				await saveTaskToDB(task);
+				hideReminderBanner();
+				showSnackbar('Reminder dismissed.');
+				loadTasks();
+			}
+
+			function showReminderBanner(task) {
+				currentReminderId = task.id;
+				$reminderTitle.textContent = `Reminder: ${task.title}`;
+				$reminderText.textContent = task.notes || 'Task reminder is due now.';
+				$reminderBanner.classList.add('show');
+				playReminderSound();
+				$reminderBanner.onclick = () => { hideReminderBanner(); openModal(task); };
+			}
+
+			function hideReminderBanner() {
+				$reminderBanner.classList.remove('show');
+				currentReminderId = null;
+			}
+
+			function requestNotificationPermission() {
+				if (!('Notification' in window)) return;
+				if (Notification.permission === 'default') Notification.requestPermission();
+			}
+
+			function sendNotification(task) {
+				if ('Notification' in window && Notification.permission === 'granted') {
+					const notification = new Notification('Task Reminder', { body: task.title, tag: task.id });
+					notification.onclick = () => { window.focus(); openModal(task); };
+				} else {
+					showSnackbar(`Reminder: ${task.title}`);
+				}
+			}
+
+			function playReminderSound() {
+				try {
+					const AudioContext = window.AudioContext || window.webkitAudioContext;
+					if (!AudioContext) return;
+					const context = new AudioContext();
+					const oscillator = context.createOscillator();
+					const gain = context.createGain();
+					oscillator.frequency.value = 520;
+					oscillator.type = 'sine';
+					oscillator.connect(gain);
+					gain.connect(context.destination);
+					gain.gain.value = 0.15;
+					oscillator.start();
+					setTimeout(() => { oscillator.stop(); context.close(); }, 400);
+				} catch (error) {
+					console.warn('Sound unavailable', error);
+				}
+			}
+
+			async function scheduleRecurring(task) {
+				const nextDate = getNextRecurrenceDate(task.date, task.recurrence);
+				if (!nextDate) return;
+				const nextReminder = task.reminderTime ? new Date(task.reminderTime) : null;
+				if (nextReminder) {
+					nextReminder.setDate(nextDate.split('-')[2]);
+					nextReminder.setMonth(Number(nextDate.split('-')[1]) - 1);
+					nextReminder.setFullYear(nextDate.split('-')[0]);
+				}
+				const recurringTask = {
+					id: Date.now() + Math.random(),
+					title: task.title,
+					notes: task.notes,
+					date: nextDate,
+					dueTime: task.dueTime,
+					reminderTime: nextReminder ? nextReminder.toISOString().slice(0, 16) : task.reminderTime,
+					status: 'pending',
+					priority: task.priority,
+					recurrence: task.recurrence,
+					category: task.category,
+					tags: task.tags,
+					assignee: task.assignee,
+					link: task.link,
+					fileName: task.fileName,
+					fileData: task.fileData,
+					order: Date.now(),
+					createdAt: Date.now(),
+					updatedAt: Date.now(),
+					reminderSent: false,
+				};
+				await saveTaskToDB(recurringTask);
+			}
+
+			function getNextRecurrenceDate(dateString, recurrence) {
+				const date = new Date(dateString);
+				switch (recurrence) {
+					case 'hourly': date.setHours(date.getHours() + 1); break;
+					case 'daily': date.setDate(date.getDate() + 1); break;
+					case 'weekly': date.setDate(date.getDate() + 7); break;
+					case 'monthly': date.setMonth(date.getMonth() + 1); break;
+					default: return null;
+				}
+				return date.toISOString().slice(0, 10);
+			}
+
+			function toggleTheme() {
+				themeMode = themeMode === 'dark' ? 'light' : 'dark';
+				localStorage.setItem('themeMode', themeMode);
+				applyTheme();
+			}
+
+			function applyTheme() {
+				if (themeMode === 'light') {
+					document.body.classList.add('theme-light');
+					$themeToggle.textContent = 'Dark mode';
+				} else {
+					document.body.classList.remove('theme-light');
+					$themeToggle.textContent = 'Light mode';
+				}
+			}
+
+			function dragStart(event, taskId) {
+				draggedTaskId = taskId;
+				event.dataTransfer.effectAllowed = 'move';
+				event.target.classList.add('dragging');
+			}
+
+			function allowDrop(event) {
+				event.preventDefault();
+			}
+
+			function dropTask(event, targetTaskId) {
+				event.preventDefault();
+				const targetTask = tasks.find((task) => task.id === targetTaskId);
+				const draggedTask = tasks.find((task) => task.id === draggedTaskId);
+				if (!targetTask || !draggedTask || targetTask.date !== draggedTask.date || targetTask.status !== draggedTask.status) {
+					draggedTaskId = null;
+					return;
+				}
+				const sameGroup = tasks.filter((task) => task.date === targetTask.date && task.status === targetTask.status);
+				const draggedIndex = sameGroup.findIndex((task) => task.id === draggedTask.id);
+				const targetIndex = sameGroup.findIndex((task) => task.id === targetTask.id);
+				sameGroup.splice(draggedIndex, 1);
+				sameGroup.splice(targetIndex, 0, draggedTask);
+				sameGroup.forEach((task, index) => { task.order = index + 1; });
+				Promise.all(sameGroup.map((task) => saveTaskToDB(task))).then(() => loadTasks());
+				draggedTaskId = null;
+			}
+
+			function syncTasks() {
+				showSnackbar('Cloud sync is not configured. Use export/import to move tasks between devices.');
+			}
+
+			function exportTasks() {
+				const data = JSON.stringify(tasks, null, 2);
+				const blob = new Blob([data], { type: 'application/json' });
+				const url = URL.createObjectURL(blob);
+				const link = document.createElement('a');
+				link.href = url;
+				link.download = 'tasks-export.json';
+				link.click();
+				URL.revokeObjectURL(url);
+			}
+
+			function importTasks(event) {
+				const file = event.target.files?.[0];
+				if (!file) return;
+				const reader = new FileReader();
+				reader.onload = async () => {
+					try {
+						const imported = JSON.parse(reader.result);
+						if (!Array.isArray(imported)) throw new Error('Invalid file');
+						for (const task of imported) await saveTaskToDB({ ...task, id: Date.now() + Math.random() });
+						showSnackbar('Tasks imported successfully.');
+						loadTasks();
+					} catch {
+						showSnackbar('Unable to import tasks.');
+					}
+				};
+				reader.readAsText(file);
+			}
+
+			function showSnackbar(message) {
+				$snackbar.textContent = message;
+				$snackbar.classList.add('show');
+				clearTimeout($snackbar._timeout);
+				$snackbar._timeout = setTimeout(() => $snackbar.classList.remove('show'), 3200);
+			}
+		</script>
+	</body>
+</html>

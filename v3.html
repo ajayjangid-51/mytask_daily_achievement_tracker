@@ -1,0 +1,895 @@
+<!doctype html>
+<html lang="en">
+	<head>
+		<meta charset="UTF-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+		<title>Daily Task Tracker</title>
+		<style>
+			:root {
+				--bg: #0b1120;
+				--surface: #12213e;
+				--surface-strong: #16284b;
+				--text: #edf2ff;
+				--muted: #a9b2d9;
+				--accent: #63cdfa;
+				--accent-strong: #38b6ff;
+				--success: #36d6a8;
+				--warn: #ffb24d;
+				--danger: #ff6b6b;
+				--radius: 18px;
+				--shadow: 0 18px 60px rgba(8, 12, 28, 0.35);
+			}
+
+			* {
+				box-sizing: border-box;
+			}
+
+			body {
+				margin: 0;
+				min-height: 100vh;
+				font-family: Inter, Arial, sans-serif;
+				background:
+					radial-gradient(
+						circle at top,
+						rgba(99, 205, 250, 0.16),
+						transparent 36%
+					),
+					radial-gradient(
+						circle at bottom right,
+						rgba(59, 130, 246, 0.18),
+						transparent 28%
+					),
+					var(--bg);
+				color: var(--text);
+			}
+
+			.page {
+				max-width: 1200px;
+				margin: 0 auto;
+				padding: 24px;
+			}
+
+			header {
+				display: grid;
+				gap: 16px;
+				margin-bottom: 24px;
+			}
+
+			.brand {
+				display: flex;
+				justify-content: space-between;
+				align-items: center;
+				gap: 16px;
+				flex-wrap: wrap;
+			}
+
+			.brand h1 {
+				margin: 0;
+				font-size: clamp(2rem, 2.5vw, 2.8rem);
+				letter-spacing: -0.03em;
+			}
+
+			.brand .description {
+				color: var(--muted);
+				max-width: 560px;
+			}
+
+			.stats {
+				display: flex;
+				gap: 12px;
+				flex-wrap: wrap;
+			}
+
+			.chip {
+				background: rgba(255, 255, 255, 0.06);
+				border: 1px solid rgba(255, 255, 255, 0.08);
+				border-radius: 999px;
+				padding: 12px 16px;
+				min-width: 128px;
+				text-align: center;
+			}
+
+			.chip strong {
+				display: block;
+				font-size: 1.05rem;
+				margin-bottom: 4px;
+			}
+
+			.controls {
+				display: grid;
+				grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+				gap: 12px;
+				align-items: end;
+				margin-bottom: 18px;
+			}
+
+			.controls input,
+			.controls button,
+			.controls select {
+				width: 100%;
+				border: none;
+				border-radius: 14px;
+				background: rgba(255, 255, 255, 0.08);
+				color: var(--text);
+				padding: 14px 16px;
+				outline: none;
+				font-size: 0.98rem;
+			}
+
+			.controls button {
+				cursor: pointer;
+				transition:
+					transform 0.2s ease,
+					box-shadow 0.2s ease;
+				background: linear-gradient(
+					135deg,
+					var(--accent),
+					var(--accent-strong)
+				);
+				color: #08101d;
+				font-weight: 700;
+			}
+
+			.controls button:hover {
+				transform: translateY(-1px);
+				box-shadow: 0 14px 35px rgba(56, 182, 255, 0.18);
+			}
+
+			.tabs {
+				display: flex;
+				gap: 10px;
+				flex-wrap: wrap;
+				margin-bottom: 24px;
+			}
+
+			.tab {
+				flex: 1 1 140px;
+				padding: 14px 18px;
+				border-radius: 14px;
+				background: rgba(255, 255, 255, 0.06);
+				border: 1px solid rgba(255, 255, 255, 0.08);
+				color: var(--text);
+				text-align: center;
+				cursor: pointer;
+				transition:
+					transform 0.2s ease,
+					background 0.2s ease;
+				user-select: none;
+			}
+
+			.tab.active,
+			.tab:hover {
+				background: rgba(99, 205, 250, 0.16);
+				transform: translateY(-1px);
+			}
+
+			.task-board {
+				display: grid;
+				gap: 20px;
+			}
+
+			.date-group {
+				display: grid;
+				gap: 16px;
+			}
+
+			.group-header {
+				display: flex;
+				justify-content: space-between;
+				align-items: center;
+				gap: 16px;
+				padding: 16px 20px;
+				background: rgba(255, 255, 255, 0.04);
+				border-radius: 18px;
+				border: 1px solid rgba(255, 255, 255, 0.08);
+			}
+
+			.group-header span {
+				color: var(--muted);
+			}
+
+			.group-header .date-label {
+				font-weight: 600;
+				font-size: 1.05rem;
+			}
+
+			.task-card {
+				background: rgba(255, 255, 255, 0.05);
+				border: 1px solid rgba(255, 255, 255, 0.08);
+				border-radius: 20px;
+				padding: 20px;
+				display: grid;
+				gap: 14px;
+				box-shadow: var(--shadow);
+			}
+
+			.task-card header {
+				display: flex;
+				justify-content: space-between;
+				gap: 12px;
+				align-items: baseline;
+				flex-wrap: wrap;
+			}
+
+			.task-card h3 {
+				margin: 0;
+				font-size: 1.15rem;
+			}
+
+			.badge {
+				border-radius: 999px;
+				padding: 8px 12px;
+				font-size: 0.86rem;
+				font-weight: 700;
+				letter-spacing: 0.01em;
+			}
+
+			.badge.pending {
+				background: rgba(255, 180, 77, 0.18);
+				color: #ffd7a5;
+			}
+			.badge.inprocess {
+				background: rgba(99, 205, 250, 0.18);
+				color: #cbe7ff;
+			}
+			.badge.completed {
+				background: rgba(70, 186, 141, 0.16);
+				color: #d6f6e7;
+			}
+			.badge.overdue {
+				background: rgba(255, 107, 107, 0.16);
+				color: #ffb6b6;
+			}
+
+			.task-body {
+				display: grid;
+				gap: 10px;
+			}
+
+			.task-body p {
+				margin: 0;
+				color: var(--muted);
+				line-height: 1.6;
+			}
+
+			.task-meta {
+				display: flex;
+				gap: 12px;
+				flex-wrap: wrap;
+				color: var(--muted);
+				font-size: 0.94rem;
+			}
+
+			.task-actions {
+				display: flex;
+				gap: 10px;
+				flex-wrap: wrap;
+			}
+
+			.task-actions button {
+				border: none;
+				cursor: pointer;
+				border-radius: 14px;
+				padding: 10px 14px;
+				color: var(--text);
+				background: rgba(255, 255, 255, 0.07);
+				transition: background 0.2s ease;
+				min-width: 110px;
+			}
+
+			.task-actions button:hover {
+				background: rgba(255, 255, 255, 0.12);
+			}
+
+			.task-actions button.primary {
+				background: var(--accent);
+				color: #08101d;
+			}
+
+			.task-actions button.secondary {
+				background: rgba(255, 255, 255, 0.1);
+			}
+
+			.modal-backdrop {
+				position: fixed;
+				inset: 0;
+				background: rgba(0, 0, 0, 0.55);
+				display: none;
+				align-items: center;
+				justify-content: center;
+				padding: 20px;
+				z-index: 40;
+			}
+
+			.modal-backdrop.active {
+				display: flex;
+			}
+
+			.modal-card {
+				width: min(560px, 100%);
+				background: #0f1933;
+				border: 1px solid rgba(255, 255, 255, 0.1);
+				border-radius: 24px;
+				padding: 28px;
+				box-shadow: var(--shadow);
+			}
+
+			.modal-card h2 {
+				margin: 0 0 14px;
+			}
+
+			.modal-grid {
+				display: grid;
+				gap: 18px;
+			}
+
+			.modal-grid label {
+				display: block;
+				font-size: 0.95rem;
+				color: var(--muted);
+				margin-bottom: 8px;
+			}
+
+			.modal-grid input,
+			.modal-grid textarea,
+			.modal-grid select {
+				width: 100%;
+				border-radius: 14px;
+				border: 1px solid rgba(255, 255, 255, 0.1);
+				background: rgba(255, 255, 255, 0.05);
+				color: var(--text);
+				padding: 14px;
+				outline: none;
+				font-size: 0.98rem;
+			}
+
+			.modal-grid textarea {
+				min-height: 120px;
+				resize: vertical;
+			}
+
+			.modal-actions {
+				display: flex;
+				justify-content: flex-end;
+				gap: 12px;
+				flex-wrap: wrap;
+				margin-top: 10px;
+			}
+
+			.modal-actions button {
+				min-width: 110px;
+			}
+
+			.snackbar {
+				position: fixed;
+				left: 50%;
+				bottom: 22px;
+				transform: translateX(-50%);
+				padding: 14px 22px;
+				border-radius: 999px;
+				background: rgba(13, 23, 45, 0.95);
+				color: #eef5ff;
+				box-shadow: 0 14px 42px rgba(0, 0, 0, 0.24);
+				opacity: 0;
+				transition:
+					opacity 0.25s ease,
+					transform 0.25s ease;
+				z-index: 100;
+				pointer-events: none;
+			}
+
+			.snackbar.show {
+				opacity: 1;
+				transform: translateX(-50%) translateY(-6px);
+			}
+
+			@media (max-width: 760px) {
+				.controls {
+					grid-template-columns: 1fr;
+				}
+			}
+		</style>
+	</head>
+	<body>
+		<div class="page">
+			<header>
+				<div class="brand">
+					<div>
+						<h1>Daily Task Tracker</h1>
+						<p class="description">
+							Manage assigned tasks, set reminders, snooze alerts, and move work
+							through Pending, In Process, and Completed lanes.
+						</p>
+					</div>
+				</div>
+
+				<div class="stats">
+					<div class="chip">
+						<strong id="countPending">0</strong>
+						Pending
+					</div>
+					<div class="chip">
+						<strong id="countInProcess">0</strong>
+						In Process
+					</div>
+					<div class="chip">
+						<strong id="countCompleted">0</strong>
+						Completed
+					</div>
+					<div class="chip">
+						<strong id="countDue">0</strong>
+						Due Today
+					</div>
+				</div>
+			</header>
+
+			<section class="controls">
+				<div>
+					<label for="selectedDate">Show tasks for</label>
+					<input id="selectedDate" type="date" />
+				</div>
+				<button type="button" onclick="setDate('today')">Today</button>
+				<button type="button" onclick="setDate('all')">All Dates</button>
+				<button type="button" onclick="openModal()">+ Add New Task</button>
+			</section>
+
+			<section class="tabs">
+				<div
+					class="tab active"
+					data-status="pending"
+					onclick="setStatus('pending')"
+				>
+					Pending
+				</div>
+				<div
+					class="tab"
+					data-status="inprocess"
+					onclick="setStatus('inprocess')"
+				>
+					In Process
+				</div>
+				<div
+					class="tab"
+					data-status="completed"
+					onclick="setStatus('completed')"
+				>
+					Completed
+				</div>
+				<div class="tab" data-status="all" onclick="setStatus('all')">All</div>
+			</section>
+
+			<div class="task-board" id="taskBoard"></div>
+		</div>
+
+		<div class="modal-backdrop" id="taskModal">
+			<div class="modal-card">
+				<h2>Add New Task</h2>
+				<div class="modal-grid">
+					<div>
+						<label for="taskTitle">Task title</label>
+						<input id="taskTitle" placeholder="Enter task title" />
+					</div>
+					<div>
+						<label for="taskNotes">Task details</label>
+						<textarea
+							id="taskNotes"
+							placeholder="Describe the task, goal, or manager note"
+						></textarea>
+					</div>
+					<div>
+						<label for="taskDate">Task date</label>
+						<input id="taskDate" type="date" />
+					</div>
+					<div>
+						<label for="taskDue">Due time (optional)</label>
+						<input id="taskDue" type="time" />
+					</div>
+					<div>
+						<label for="taskReminder">Reminder</label>
+						<input id="taskReminder" type="datetime-local" />
+					</div>
+					<div>
+						<label for="taskStatus">Status</label>
+						<select id="taskStatus">
+							<option value="pending">Pending</option>
+							<option value="inprocess">In Process</option>
+							<option value="completed">Completed</option>
+						</select>
+					</div>
+				</div>
+				<div class="modal-actions">
+					<button type="button" onclick="closeModal()">Cancel</button>
+					<button type="button" class="primary" onclick="saveTask()">
+						Save Task
+					</button>
+				</div>
+			</div>
+		</div>
+
+		<div class="snackbar" id="snackbar"></div>
+
+		<script>
+			const STORAGE_KEY = "daily-task-tracker-v1";
+			const statusLabels = {
+				pending: "Pending",
+				inprocess: "In Process",
+				completed: "Completed",
+			};
+
+			let tasks = [];
+			let activeStatus = "pending";
+			let selectedDate = getToday();
+			let reminderChecker = null;
+
+			const $taskBoard = document.getElementById("taskBoard");
+			const $selectedDate = document.getElementById("selectedDate");
+			const $countPending = document.getElementById("countPending");
+			const $countInProcess = document.getElementById("countInProcess");
+			const $countCompleted = document.getElementById("countCompleted");
+			const $countDue = document.getElementById("countDue");
+
+			$selectedDate.value = selectedDate;
+			$selectedDate.addEventListener("change", (event) => {
+				selectedDate = event.target.value || "all";
+				renderTasks();
+			});
+
+			document.addEventListener("keydown", (event) => {
+				if (event.key === "Escape") closeModal();
+			});
+
+			loadTasks();
+			startReminderLoop();
+			requestNotificationPermission();
+
+			function getToday() {
+				return new Date().toISOString().slice(0, 10);
+			}
+
+			function formatDateTime(value) {
+				if (!value) return "—";
+				const date = new Date(value);
+				return date.toLocaleString([], {
+					month: "short",
+					day: "numeric",
+					hour: "2-digit",
+					minute: "2-digit",
+				});
+			}
+
+			function loadTasks() {
+				tasks = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
+				renderTasks();
+			}
+
+			function saveTasks() {
+				localStorage.setItem(STORAGE_KEY, JSON.stringify(tasks));
+				renderTasks();
+			}
+
+			function setStatus(status) {
+				activeStatus = status;
+				document.querySelectorAll(".tab").forEach((tab) => {
+					tab.classList.toggle("active", tab.dataset.status === status);
+				});
+				renderTasks();
+			}
+
+			function setDate(value) {
+				if (value === "today") {
+					selectedDate = getToday();
+				} else {
+					selectedDate = "all";
+				}
+				$selectedDate.value = selectedDate === "all" ? "" : selectedDate;
+				renderTasks();
+			}
+
+			function renderTasks() {
+				const dateFilter = selectedDate === "all" ? null : selectedDate;
+				let filtered = tasks.slice();
+
+				if (dateFilter) {
+					filtered = filtered.filter((task) => task.date === dateFilter);
+				}
+
+				if (activeStatus !== "all") {
+					filtered = filtered.filter((task) => task.status === activeStatus);
+				}
+
+				const grouped = {};
+				const sorted = filtered.sort((a, b) => {
+					if (a.date !== b.date) return a.date.localeCompare(b.date);
+					if (a.status !== b.status) return a.status.localeCompare(b.status);
+					return a.createdAt - b.createdAt;
+				});
+
+				sorted.forEach((task) => {
+					grouped[task.date] = grouped[task.date] || [];
+					grouped[task.date].push(task);
+				});
+
+				$taskBoard.innerHTML = "";
+				if (sorted.length === 0) {
+					$taskBoard.innerHTML =
+						'<div class="group-header"><div><strong>No tasks found.</strong><p class="description">Create a task to start tracking your daily work.</p></div></div>';
+				}
+
+				for (const dateKey of Object.keys(grouped)) {
+					const groupEl = document.createElement("div");
+					groupEl.className = "date-group";
+					groupEl.innerHTML = `<div class="group-header"><div><div class="date-label">${formatGroupDate(dateKey)}</div><span>${grouped[dateKey].length} task${grouped[dateKey].length === 1 ? "" : "s"}</span></div></div>`;
+					grouped[dateKey].forEach((task) =>
+						groupEl.appendChild(createTaskCard(task)),
+					);
+					$taskBoard.appendChild(groupEl);
+				}
+
+				updateSummary();
+			}
+
+			function formatGroupDate(dateValue) {
+				if (!dateValue) return "No date";
+				const date = new Date(dateValue);
+				return date.toLocaleDateString([], {
+					weekday: "long",
+					month: "short",
+					day: "numeric",
+				});
+			}
+
+			function createTaskCard(task) {
+				const card = document.createElement("article");
+				card.className = "task-card";
+
+				const dueLabel = task.dueTime ? `Due ${task.dueTime}` : "No due time";
+				const isOverdue =
+					task.status !== "completed" &&
+					task.dueTime &&
+					new Date(task.date + "T" + task.dueTime) < new Date();
+				const reminderLabel = task.reminderTime
+					? formatDateTime(task.reminderTime)
+					: "No reminder";
+
+				card.innerHTML = `
+        <header>
+          <div>
+            <h3>${escapeHtml(task.title)}</h3>
+            <div class="task-meta">${task.notes ? escapeHtml(task.notes) : "<em>No details provided</em>"}</div>
+          </div>
+          <span class="badge ${isOverdue ? "overdue" : task.status}">${isOverdue ? "Overdue" : statusLabels[task.status]}</span>
+        </header>
+        <div class="task-body">
+          <div class="task-meta">Date: ${task.date} &nbsp;•&nbsp; ${dueLabel} &nbsp;•&nbsp; Reminder: ${reminderLabel}</div>
+        </div>
+        <div class="task-actions">
+          ${task.status !== "completed" ? `<button class="primary" onclick="changeStatus(${task.id}, '${task.status === "pending" ? "inprocess" : "completed"}')">${task.status === "pending" ? "Start work" : "Complete"}</button>` : ""}
+          ${task.status !== "completed" ? `<button class="secondary" onclick="openActionMenu(${task.id})">Snooze</button>` : ""}
+          <button class="secondary" onclick="editTask(${task.id})">Edit</button>
+          <button class="secondary" onclick="removeTask(${task.id})">Delete</button>
+        </div>
+      `;
+
+				return card;
+			}
+
+			function escapeHtml(value) {
+				return String(value)
+					.replace(/&/g, "&amp;")
+					.replace(/</g, "&lt;")
+					.replace(/>/g, "&gt;")
+					.replace(/"/g, "&quot;")
+					.replace(/'/g, "&#039;");
+			}
+
+			function updateSummary() {
+				const today = getToday();
+				$countPending.textContent = tasks.filter(
+					(task) => task.status === "pending",
+				).length;
+				$countInProcess.textContent = tasks.filter(
+					(task) => task.status === "inprocess",
+				).length;
+				$countCompleted.textContent = tasks.filter(
+					(task) => task.status === "completed",
+				).length;
+				$countDue.textContent = tasks.filter(
+					(task) => task.date === today && task.status !== "completed",
+				).length;
+			}
+
+			function openModal(task = null) {
+				const modal = document.getElementById("taskModal");
+				modal.classList.add("active");
+				const titleInput = document.getElementById("taskTitle");
+				const notesInput = document.getElementById("taskNotes");
+				const dateInput = document.getElementById("taskDate");
+				const dueInput = document.getElementById("taskDue");
+				const reminderInput = document.getElementById("taskReminder");
+				const statusInput = document.getElementById("taskStatus");
+
+				if (task) {
+					titleInput.value = task.title;
+					notesInput.value = task.notes || "";
+					dateInput.value = task.date;
+					dueInput.value = task.dueTime || "";
+					reminderInput.value = task.reminderTime || "";
+					statusInput.value = task.status;
+					modal.dataset.editId = task.id;
+				} else {
+					titleInput.value = "";
+					notesInput.value = "";
+					dateInput.value = selectedDate === "all" ? getToday() : selectedDate;
+					dueInput.value = "";
+					reminderInput.value = "";
+					statusInput.value = "pending";
+					delete modal.dataset.editId;
+				}
+
+				titleInput.focus();
+			}
+
+			function closeModal() {
+				document.getElementById("taskModal").classList.remove("active");
+				delete document.getElementById("taskModal").dataset.editId;
+			}
+
+			function saveTask() {
+				const title = document.getElementById("taskTitle").value.trim();
+				const notes = document.getElementById("taskNotes").value.trim();
+				const date = document.getElementById("taskDate").value || getToday();
+				const dueTime = document.getElementById("taskDue").value;
+				const reminderTime = document.getElementById("taskReminder").value;
+				const status = document.getElementById("taskStatus").value;
+
+				if (!title) {
+					showSnackbar("Task title is required.");
+					return;
+				}
+
+				const taskId = document.getElementById("taskModal").dataset.editId;
+				if (taskId) {
+					const existing = tasks.find((item) => item.id === Number(taskId));
+					if (!existing) return;
+					existing.title = title;
+					existing.notes = notes;
+					existing.date = date;
+					existing.dueTime = dueTime;
+					existing.reminderTime = reminderTime;
+					existing.status = status;
+					existing.updatedAt = Date.now();
+					showSnackbar("Task updated.");
+				} else {
+					tasks.push({
+						id: Date.now(),
+						title,
+						notes,
+						date,
+						dueTime,
+						reminderTime,
+						status,
+						createdAt: Date.now(),
+						updatedAt: Date.now(),
+						reminderSent: false,
+					});
+					showSnackbar("Task added.");
+				}
+
+				saveTasks();
+				closeModal();
+			}
+
+			function changeStatus(id, status) {
+				const task = tasks.find((item) => item.id === id);
+				if (!task) return;
+				task.status = status;
+				task.updatedAt = Date.now();
+				saveTasks();
+				showSnackbar(`Task moved to ${statusLabels[status]}.`);
+			}
+
+			function removeTask(id) {
+				tasks = tasks.filter((task) => task.id !== id);
+				saveTasks();
+				showSnackbar("Task deleted.");
+			}
+
+			function editTask(id) {
+				const task = tasks.find((item) => item.id === id);
+				if (!task) return;
+				openModal(task);
+			}
+
+			function openActionMenu(id) {
+				const minutes = prompt(
+					"Snooze reminder for how many minutes? Enter 5 or 10.",
+				);
+				const amount = Number(minutes);
+				if (![5, 10].includes(amount)) {
+					showSnackbar("Please enter 5 or 10.");
+					return;
+				}
+				snoozeReminder(id, amount);
+			}
+
+			function snoozeReminder(id, minutes) {
+				const task = tasks.find((item) => item.id === id);
+				if (!task) return;
+				const current = task.reminderTime
+					? new Date(task.reminderTime)
+					: new Date();
+				const next = new Date(current.getTime() + minutes * 60000);
+				task.reminderTime = next.toISOString().slice(0, 16);
+				task.reminderSent = false;
+				task.updatedAt = Date.now();
+				saveTasks();
+				showSnackbar(`Reminder snoozed ${minutes} minutes.`);
+			}
+
+			function requestNotificationPermission() {
+				if (!("Notification" in window)) return;
+				if (Notification.permission === "default") {
+					Notification.requestPermission();
+				}
+			}
+
+			function notify(title, text) {
+				if ("Notification" in window && Notification.permission === "granted") {
+					new Notification(title, { body: text, icon: "" });
+				} else {
+					showSnackbar(text);
+				}
+			}
+
+			function checkReminders() {
+				const now = new Date();
+				tasks.forEach((task) => {
+					if (
+						!task.reminderTime ||
+						task.status === "completed" ||
+						task.reminderSent
+					)
+						return;
+					const reminderDate = new Date(task.reminderTime);
+					if (reminderDate <= now) {
+						task.reminderSent = true;
+						task.updatedAt = Date.now();
+						saveTasks();
+						notify("Task reminder", `${task.title} is scheduled now.`);
+					}
+				});
+			}
+
+			function startReminderLoop() {
+				if (reminderChecker) clearInterval(reminderChecker);
+				reminderChecker = setInterval(checkReminders, 25000);
+				checkReminders();
+			}
+
+			function showSnackbar(message) {
+				const snackbar = document.getElementById("snackbar");
+				snackbar.textContent = message;
+				snackbar.classList.add("show");
+				clearTimeout(snackbar._timeout);
+				snackbar._timeout = setTimeout(
+					() => snackbar.classList.remove("show"),
+					3200,
+				);
+			}
+
+			// Ctrl + Enter shortcut
+			document.addEventListener("keydown", (e) => {
+				if (e.ctrlKey && e.key === "Enter") {
+					openModal();
+				}
+			});
+
+			// shift + Enter shortcut
+			document.addEventListener("keydown", (e) => {
+				if (e.shiftKey && e.key === "Enter") {
+					saveTask();
+				}
+			});
+		</script>
+	</body>
+</html>
